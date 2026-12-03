@@ -39,7 +39,20 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
   const [room,setRoom]=useState<Room|null>(null);
   const [game,setGame]=useState<OnlineGame|null>(null);
   const [seat,setSeat]=useState<Seat>(0);
-  const [playerId]=useState(()=>`guest-${Math.random().toString(36).slice(2,11)}`);
+  const [playerId]=useState(()=>{
+    const createId=()=>`guest-${Math.random().toString(36).slice(2,11)}`;
+    if(Platform.OS==="web"&&typeof window!=="undefined"){
+      const key="juan-domino-player-id";
+      try {
+        const saved=window.localStorage.getItem(key);
+        if(saved)return saved;
+        const next=createId();
+        window.localStorage.setItem(key,next);
+        return next;
+      } catch { return createId(); }
+    }
+    return createId();
+  });
   const [socket,setSocket]=useState<Socket|null>(null);
   const [busy,setBusy]=useState(false);
   const [selected,setSelected]=useState<string|null>(null);

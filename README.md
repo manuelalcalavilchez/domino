@@ -75,9 +75,13 @@ npx eas-cli build --platform android --profile preview
 npx eas-cli build --platform all --profile production
 ```
 
-## Limitaciones del MVP
+## Persistencia de salas
 
-Las salas residen en memoria y se pierden al reiniciar el backend. Antes de abrirlo al público, añade persistencia (PostgreSQL/Redis), identidad/autenticación de invitado firmada, límites antiabuso, reconexión robusta y política de privacidad. Las invitaciones universales requieren asociar el dominio a la app y configurar Android App Links/iOS Universal Links.
+El backend puede guardar salas y partidas completas en PostgreSQL mediante `DATABASE_URL`. Al arrancar, recupera mesas vigentes, conserva manos, tablero, turno y puntuación, y permite que un jugador vuelva a sentarse usando su identificador de navegador persistido. Las mesas caducan a las 6 horas desde su creación.
+
+La migración idempotente está en `server/migrations/001_domino_rooms.sql`. Para comprobar la persistencia se requiere `DATABASE_URL` y se ejecuta `npm run test:persistence` desde `server/`. Si `DATABASE_URL` no está configurada, el backend avisa y funciona en modo memoria (sin recuperación tras reinicio).
+
+Siguen pendientes una identidad de invitado firmada, límites antiabuso y una política de privacidad antes de abrir el juego a gran escala. Las invitaciones universales requieren asociar el dominio a la app y configurar Android App Links/iOS Universal Links.
 
 ## Licencia
 

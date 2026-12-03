@@ -10,7 +10,8 @@ WORKDIR /app
 COPY server/package.json server/package-lock.json ./server/
 RUN cd server && npm ci --omit=dev
 COPY src ./src
-COPY server/index.ts ./server/index.ts
+COPY server/index.ts server/storage.ts ./server/
+COPY server/migrations ./server/migrations
 COPY --from=web-build /app/dist ./dist
 ENV NODE_ENV=production
 ENV PORT=3000

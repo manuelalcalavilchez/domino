@@ -10,5 +10,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["index.ts", "test-engine.ts", "../src/game/engine.ts"]
+  "include": ["index.ts", "storage.ts", "test-engine.ts", "test-persistence.ts", "../src/game/engine.ts"]
 }

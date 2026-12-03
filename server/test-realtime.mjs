@@ -40,8 +40,10 @@ for (const tile of activeState.game.hand) {
 const hasLegalMove=Boolean(legalTile);
 const afterAction = new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("No llegó el estado tras la acción")),5000);const handler=data=>{if(data.game && (data.game.turn!==activeState.game.turn || data.game.status!=="playing") && data.game.hand.length===handBefore-(hasLegalMove?1:0)){clearTimeout(timer);activeSocket.off("room:state",handler);resolve(data);}};activeSocket.on("room:state",handler);});
 const activePlayerId=activeState.seat===joinedA.seat?player1:player2;
-if(hasLegalMove) activeSocket.emit("game:move",{code,playerId:activePlayerId,tileId:legalTile.id,side:legalSide});
-else activeSocket.emit("game:pass",{code,playerId:activePlayerId});
+if(hasLegalMove) {
+  activeSocket.emit("game:move",{code,playerId:activePlayerId,tileId:legalTile.id,side:legalSide});
+  activeSocket.emit("game:move",{code,playerId:activePlayerId,tileId:legalTile.id,side:legalSide});
+} else activeSocket.emit("game:pass",{code,playerId:activePlayerId});
 const updated = await afterAction;
 if (hasLegalMove && updated.game.hand.length !== handBefore-1) throw new Error("La mano no se actualizó después de colocar");
 console.log("OK: sala "+code+", dos jugadores conectados, parejas correctas, manos privadas, partida iniciada y turno sincronizado ("+(hasLegalMove?"jugada":"pase")+").");
