@@ -79,6 +79,8 @@ npx eas-cli build --platform all --profile production
 
 El backend puede guardar salas y partidas completas en PostgreSQL mediante `DATABASE_URL` o el secreto montado indicado por `DATABASE_URL_FILE`. Al arrancar, recupera mesas vigentes, conserva manos, tablero, turno y puntuación, y permite que un jugador vuelva a sentarse usando su identificador de navegador persistido. Las mesas caducan a las 6 horas desde su creación.
 
+La modalidad de campeonato sigue el tanteo FED por parejas: partidas a 300 puntos y, en cada mano ganada, se suman los tantos de todas las fichas que quedan en las cuatro manos (también las del compañero). En cierre gana la pareja con menos tantos en mano; el empate no suma y se corre la mano.
+
 La migración idempotente está en `server/migrations/001_domino_rooms.sql`. Para comprobar la persistencia se requiere `DATABASE_URL` y se ejecuta `npm run test:persistence` desde `server/`. Si `DATABASE_URL` no está configurada, el backend avisa y funciona en modo memoria (sin recuperación tras reinicio).
 
 Siguen pendientes una identidad de invitado firmada, límites antiabuso y una política de privacidad antes de abrir el juego a gran escala. Las invitaciones universales requieren asociar el dominio a la app y configurar Android App Links/iOS Universal Links.

@@ -73,12 +73,18 @@ const nextSeat = (seat: Seat): Seat => ((seat + 1) % 4) as Seat;
 const teamPips = (state: GameState, team: 0 | 1) =>
   state.hands.reduce((sum, hand, seat) => sum + (state.players[seat].team === team ? hand.reduce((s, t) => s + t.a + t.b, 0) : 0), 0);
 
+// La normativa FED contabiliza las fichas que quedan en las cuatro manos,
+// incluidas las del compañero de la pareja ganadora.
+export const CHAMPIONSHIP_TARGET = 300;
+export const remainingPips = (state: GameState) =>
+  state.hands.reduce((sum, hand) => sum + hand.reduce((subtotal, tile) => subtotal + tile.a + tile.b, 0), 0);
+
 function finishRound(state: GameState, winner: 0 | 1 | null, message: string): GameState {
   if (winner === null) return { ...state, status: "round-over", winner: null, message };
-  const points = teamPips(state, (winner === 0 ? 1 : 0) as 0 | 1);
+  const points = remainingPips(state);
   const scores: [number, number] = [...state.scores] as [number, number];
-  scores[winner] += Math.max(1, points);
-  return { ...state, scores, status: scores[winner] >= 100 ? "match-over" : "round-over", winner, message: `${winner === 0 ? "Pareja verde" : "Pareja dorada"} gana ${Math.max(1, points)} puntos` };
+  scores[winner] += points;
+  return { ...state, scores, status: scores[winner] >= CHAMPIONSHIP_TARGET ? "match-over" : "round-over", winner, message: `${winner === 0 ? "Pareja verde" : "Pareja dorada"} gana ${points} puntos` };
 }
 
 export function playMove(state: GameState, seat: Seat, move: Move): GameState {
