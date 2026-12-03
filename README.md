@@ -77,7 +77,7 @@ npx eas-cli build --platform all --profile production
 
 ## Persistencia de salas
 
-El backend puede guardar salas y partidas completas en PostgreSQL mediante `DATABASE_URL`. Al arrancar, recupera mesas vigentes, conserva manos, tablero, turno y puntuación, y permite que un jugador vuelva a sentarse usando su identificador de navegador persistido. Las mesas caducan a las 6 horas desde su creación.
+El backend puede guardar salas y partidas completas en PostgreSQL mediante `DATABASE_URL` o el secreto montado indicado por `DATABASE_URL_FILE`. Al arrancar, recupera mesas vigentes, conserva manos, tablero, turno y puntuación, y permite que un jugador vuelva a sentarse usando su identificador de navegador persistido. Las mesas caducan a las 6 horas desde su creación.
 
 La migración idempotente está en `server/migrations/001_domino_rooms.sql`. Para comprobar la persistencia se requiere `DATABASE_URL` y se ejecuta `npm run test:persistence` desde `server/`. Si `DATABASE_URL` no está configurada, el backend avisa y funciona en modo memoria (sin recuperación tras reinicio).
 

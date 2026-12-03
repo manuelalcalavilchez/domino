@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { Pool } from "pg";
 
 export type StoredPlayer = { id: string; name: string; seat: 0 | 1 | 2 | 3 };
@@ -15,7 +16,8 @@ export type StoredRoom = {
 let pool: Pool | null = null;
 
 export async function initStorage(): Promise<StoredRoom[]> {
-  const connectionString = process.env.DATABASE_URL;
+  const connectionString = process.env.DATABASE_URL
+    ?? (process.env.DATABASE_URL_FILE ? readFileSync(process.env.DATABASE_URL_FILE, "utf8").trim() : undefined);
   if (!connectionString) {
     console.warn("[storage] DATABASE_URL no configurada; usando memoria (sin persistencia).");
     return [];
