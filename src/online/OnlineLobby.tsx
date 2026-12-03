@@ -13,8 +13,27 @@ type Room = { code:string; mode:"four-humans"|"two-humans-ai"; pairing:"human-ai
 type OnlineGame = { players:{name:string;kind:"human"|"ai";team:0|1}[]; board:(Tile & {left:number;right:number;by:Seat})[]; ends:{left:number;right:number}|null; turn:Seat; scores:[number,number]; status:"playing"|"round-over"|"match-over"; winner:0|1|null; message:string; hand:Tile[]; handCounts:number[] };
 type ServerState = { room:Room; game:OnlineGame|null; seat:Seat };
 
-function TileView({tile,small=false}:{tile:Tile;small?:boolean}) {
-  return <View style={[s.tile,small&&s.tileSmall]}><Text style={[s.pip,small&&s.pipSmall]}>{tile.a}</Text><View style={s.tileLine}/><Text style={[s.pip,small&&s.pipSmall]}>{tile.b}</Text></View>;
+const PIP_LAYOUT: Record<number, number[]> = {
+  0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8],
+  4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8],
+};
+
+function PipFace({value,small=false}:{value:number;small?:boolean}) {
+  const active = PIP_LAYOUT[value] ?? [];
+  return <View style={[s.pipGrid,small&&s.pipGridSmall]}>
+    {Array.from({length:9},(_,i)=><View key={i} style={s.pipSlot}>
+      {active.includes(i)&&<View style={[s.pipDot,small&&s.pipDotSmall]}/>}
+    </View>)}
+  </View>;
+}
+
+function TileView({tile,small=false,rotated=false}:{tile:Tile;small?:boolean;rotated?:boolean}) {
+  return <View style={[s.tile,small&&s.tileSmall,rotated&&s.tileRotated]}>
+    <PipFace value={tile.a} small={small}/>
+    <View style={s.tileLine}/>
+    <PipFace value={tile.b} small={small}/>
+  </View>;
 }
 function Button({label,onPress,muted=false,disabled=false}:{label:string;onPress:()=>void;muted?:boolean;disabled?:boolean}) {
   return <TouchableOpacity disabled={disabled} onPress={onPress} style={[s.button,muted&&s.buttonMuted,disabled&&{opacity:.35}]}><Text style={[s.buttonText,muted&&{color:P.text}]}>{label}</Text></TouchableOpacity>;
@@ -194,7 +213,7 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
     <View style={s.tableMiddle}>
       <View style={s.sideSeat}><Text style={s.seatName}>{game.players[1]?.name}</Text><Text style={s.seatCount}>{game.handCounts[1]}</Text></View>
       <ScrollView horizontal contentContainerStyle={s.board} showsHorizontalScrollIndicator={false}>
-        {game.board.length?game.board.map((t,i)=><View key={t.id+"-"+i} style={s.boardTile}><TileView tile={{id:t.id,a:t.left,b:t.right}} small/></View>):<Text style={s.wait}>Esperando primera ficha…</Text>}
+        {game.board.length?game.board.map((t,i)=><View key={t.id+"-"+i} style={s.boardTile}><TileView tile={{id:t.id,a:t.left,b:t.right}} small rotated/></View>):<Text style={s.wait}>Esperando primera ficha…</Text>}
       </ScrollView>
       <View style={s.sideSeat}><Text style={s.seatName}>{game.players[3]?.name}</Text><Text style={s.seatCount}>{game.handCounts[3]}</Text></View>
     </View>
@@ -227,10 +246,10 @@ const s=StyleSheet.create({
  playerRow:{flexDirection:"row",justifyContent:"space-between",padding:13,backgroundColor:P.panel,borderRadius:10,marginBottom:7},playerSeat:{color:P.green,fontSize:10,fontWeight:"900"},playerName:{color:P.text,fontSize:12,fontWeight:"800"},hint:{color:P.muted,fontSize:11,marginTop:7,lineHeight:17},wait:{color:P.muted,fontSize:12,textAlign:"center",marginTop:16},
  gameHeader:{height:52,flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:12},gameHeaderWide:{width:"100%",maxWidth:1180,alignSelf:"center"},gameTitle:{color:P.text,fontSize:10,fontWeight:"900",letterSpacing:1},gameTitleCompact:{fontSize:7,letterSpacing:0.2},share:{color:P.green,fontSize:10,fontWeight:"900"},
  scoreRow:{flexDirection:"row",marginHorizontal:12,backgroundColor:P.panel,borderRadius:12,padding:8},scoreRowWide:{width:"100%",maxWidth:1180,alignSelf:"center"},score:{flex:1,alignItems:"center"},scoreLabel:{color:P.green,fontSize:9,fontWeight:"900"},scoreNumber:{color:P.green,fontSize:22,fontWeight:"900"},
- table:{flex:1,minHeight:210,margin:9,backgroundColor:"#155039",borderRadius:20,borderWidth:2,borderColor:"#27694C",padding:8,justifyContent:"space-between"},tableWide:{width:"100%",maxWidth:1180,alignSelf:"center"},tableCompact:{margin:6,padding:6,borderRadius:16},tableShort:{minHeight:175},seatTop:{alignItems:"center"},seatBottom:{alignItems:"center"},seatName:{color:P.text,fontSize:11,fontWeight:"900"},seatCount:{color:"#A9CDB8",fontSize:9,marginTop:3},tableMiddle:{flex:1,flexDirection:"row",alignItems:"center",gap:5},sideSeat:{width:52,alignItems:"center"},board:{alignItems:"center",justifyContent:"center",gap:3,flexGrow:1},boardTile:{transform:[{rotate:"90deg"}],marginHorizontal:-3},
+ table:{flex:1,minHeight:210,margin:9,backgroundColor:"#155039",borderRadius:20,borderWidth:2,borderColor:"#27694C",padding:8,justifyContent:"space-between"},tableWide:{width:"100%",maxWidth:1180,alignSelf:"center"},tableCompact:{margin:6,padding:6,borderRadius:16},tableShort:{minHeight:175},seatTop:{alignItems:"center"},seatBottom:{alignItems:"center"},seatName:{color:P.text,fontSize:11,fontWeight:"900"},seatCount:{color:"#A9CDB8",fontSize:9,marginTop:3},tableMiddle:{flex:1,flexDirection:"row",alignItems:"center",gap:5},sideSeat:{width:52,alignItems:"center"},board:{alignItems:"center",justifyContent:"center",gap:5,flexGrow:1,paddingHorizontal:8},boardTile:{width:55,height:36,alignItems:"center",justifyContent:"center",flexShrink:0},
  message:{backgroundColor:P.panel,borderRadius:10,marginHorizontal:12,padding:9,alignItems:"center"},messageWide:{width:"100%",maxWidth:1180,alignSelf:"center"},messageText:{color:P.muted,fontSize:11},
  handPanel:{paddingHorizontal:10,paddingBottom:6},handPanelWide:{width:"100%",maxWidth:1180,alignSelf:"center"},handPanelCompact:{paddingHorizontal:7,paddingBottom:4},handHead:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},hand:{alignItems:"center",gap:7,paddingVertical:4},handItem:{padding:2,borderRadius:9,borderWidth:1,borderColor:"transparent"},handSelected:{borderColor:P.gold,backgroundColor:"#294C3B",transform:[{translateY:-4}]},handDisabled:{opacity:.35},handActions:{flexDirection:"row",alignItems:"center",gap:8},passBtn:{height:50,paddingHorizontal:15,borderRadius:13,borderWidth:1,borderColor:P.line,alignItems:"center",justifyContent:"center"},passText:{color:P.muted,fontSize:10,fontWeight:"900"},
- tile:{width:47,height:72,backgroundColor:P.tile,borderRadius:8,borderWidth:1,borderColor:"#D6CCAD",alignItems:"center",justifyContent:"space-evenly",paddingVertical:3},tileSmall:{width:36,height:55,borderRadius:6},pip:{color:P.ink,fontSize:19,fontWeight:"900"},pipSmall:{fontSize:15},tileLine:{height:1,width:"70%",backgroundColor:"#B7AD91"},
+ tile:{width:47,height:72,backgroundColor:P.tile,borderRadius:8,borderWidth:1,borderColor:"#D6CCAD",alignItems:"center",justifyContent:"space-evenly",paddingVertical:4,shadowColor:"#000",shadowOpacity:.16,shadowRadius:2,shadowOffset:{width:0,height:1},elevation:2},tileSmall:{width:36,height:55,borderRadius:6,paddingVertical:3},tileRotated:{transform:[{rotate:"90deg"}]},pipGrid:{width:27,height:27,flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"center"},pipGridSmall:{width:21,height:21},pipSlot:{width:"33.333%",height:"33.333%",alignItems:"center",justifyContent:"center"},pipDot:{width:6,height:6,borderRadius:3,backgroundColor:P.ink},pipDotSmall:{width:4.5,height:4.5,borderRadius:3},tileLine:{height:1,width:"76%",backgroundColor:"#B7AD91"},
  sidePrompt:{backgroundColor:P.panel,borderWidth:1,borderColor:P.gold,borderRadius:12,padding:10,marginBottom:8},
  endPanel:{padding:12},endTitle:{color:P.gold,fontSize:16,fontWeight:"900",textAlign:"center",margin:8},
 });
