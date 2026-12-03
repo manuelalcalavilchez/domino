@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Alert, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity,
+  Alert, Linking, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity,
   View, useWindowDimensions,
 } from "react-native";
 import {
@@ -49,6 +49,12 @@ export default function App() {
   const [showRules, setShowRules] = useState(false);
   const [round, setRound] = useState(1);
   const [thinking, setThinking] = useState(false);
+
+  useEffect(() => {
+    Linking.getInitialURL().then(url => {
+      if (url && /\/partida\/[A-Z0-9]{6}/i.test(url)) setScreen("online");
+    }).catch(() => undefined);
+  }, []);
 
   const startGame = (solo = false) => {
     const players = solo

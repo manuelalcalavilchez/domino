@@ -22,3 +22,10 @@ El backend MVP mantiene las salas en memoria. Antes de una explotación pública
 - Publicación en tiendas: configurar credenciales de Google Play y Apple en EAS, revisar ficha, privacidad y clasificación por edades.
 
 Antes de compilar, definir `EXPO_PUBLIC_API_URL` con la URL HTTPS real del backend.
+
+
+## Aplicacion web en el mismo dominio
+
+El Dockerfile `server/Dockerfile` usa dos etapas: compila la aplicacion Expo para web y despues copia `dist/` a la imagen del backend. Express sirve los archivos estaticos y devuelve `index.html` para las rutas de invitacion `/partida/:code`. API (`/api/*`), comprobacion (`/health`) y Socket.IO siguen atendidos por el mismo servicio y dominio.
+
+No hace falta crear otro servicio ni otro dominio en EasyPanel. Mantener el contexto de build en la raiz del repositorio y desplegar desde GitHub con el Dockerfile `server/Dockerfile`. El servicio debe conservar `PORT=3000`, `APP_PUBLIC_URL=https://domino.tecnologiaalcala.com` y `CORS_ORIGIN=*` (o restringirse al origen web cuando proceda).

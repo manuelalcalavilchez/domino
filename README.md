@@ -33,6 +33,12 @@ Web: `npx expo start --web`.
 
 Configura `EXPO_PUBLIC_API_URL` con la URL HTTPS del backend antes de probar multijugador.
 
+## Web en navegador
+
+La misma aplicacion se publica en `https://domino.tecnologiaalcala.com`. El Dockerfile de `server/` genera el bundle web con Expo y lo sirve desde el backend junto con la API y Socket.IO. Las invitaciones usan rutas directas `/partida/CODIGO`, que se resuelven a la aplicacion web.
+
+Para probar localmente: `npm run web` o generar el paquete de produccion con `npm run web:export`.
+
 ## Backend
 
 ```bash

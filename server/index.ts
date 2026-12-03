@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Server } from "socket.io";
 import { chooseAiMove, createGame, legalMoves, passTurn, playMove, type Player, type Seat } from "../src/game/engine.ts";
 
@@ -171,4 +173,11 @@ setInterval(() => {
   rooms.forEach((room, code) => { if (room.createdAt < cutoff) rooms.delete(code); });
 }, 30 * 60 * 1000).unref();
 
-httpServer.listen(PORT, "0.0.0.0", () => console.log(`Juan Domino API listening on ${PORT}`));
+const webDist = resolve(dirname(fileURLToPath(import.meta.url)), "../dist");
+app.use(express.static(webDist, { index: false, maxAge: "1h" }));
+app.use((req, res, next) => {
+  if (req.method !== "GET" || req.path.startsWith("/api/") || req.path === "/health") return next();
+  res.sendFile(resolve(webDist, "index.html"), error => { if (error) next(error); });
+});
+
+httpServer.listen(PORT, "0.0.0.0", () => console.log(`Juan Domino web + API listening on ${PORT}`));

@@ -20,13 +20,20 @@
         "backgroundColor": "#071D18"
       }
     },
-    "web": { "bundler": "metro" },
+    "web": {
+      "bundler": "metro"
+    },
     "scheme": "juanreydeldomino",
     "icon": "./assets/icon.png",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#071D18"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "bda396f5-7260-4c44-84dd-1d0c80c1fb0b"
+      }
     }
   }
 }

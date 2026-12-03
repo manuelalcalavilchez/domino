@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator, Alert, Linking, SafeAreaView, ScrollView, Share, StyleSheet, Text,
+  ActivityIndicator, Alert, Linking, Platform, SafeAreaView, ScrollView, Share, StyleSheet, Text,
   TextInput, TouchableOpacity, View,
 } from "react-native";
 import { io, Socket } from "socket.io-client";
@@ -40,8 +40,10 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
   const [busy,setBusy]=useState(false);
   const [selected,setSelected]=useState<string|null>(null);
   const [error,setError]=useState("");
+  const [sidePrompt,setSidePrompt]=useState(false);
   const legal=useMemo(()=>game?movesFor(game.hand,game.ends):[],[game]);
-  const inviteUrl=room?`${API}/partida/${room.code}`:"";
+  const inviteOrigin = Platform.OS === "web" && typeof window !== "undefined" ? window.location.origin : API;
+  const inviteUrl=room?`${inviteOrigin}/partida/${room.code}`:"";
 
   useEffect(()=>()=>{socket?.disconnect();},[socket]);
   useEffect(()=>{
@@ -60,12 +62,12 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
     client.on("connect",()=>client.emit("room:join",{code,playerId,playerName:name.trim()||"Jugador"}));
     client.on("room:joined",(data:{seat:Seat;room:Room})=>{setSeat(data.seat);setRoom(data.room);setError("");});
     client.on("room:state",(data:ServerState)=>{setRoom(data.room);setGame(data.game);setSeat(data.seat);setSelected(null);});
-    client.on("room:error",(data:{message:string})=>{setError(data.message);Alert.alert("Juan, El Rey del Dominó",data.message);});
+    client.on("room:error",(data:{message:string})=>{setError(data.message);});
     client.on("connect_error",()=>setError("No se pudo conectar con el servidor. Comprueba la dirección del servicio."));
   };
 
   const createRoom=async()=>{
-    if(!name.trim())return Alert.alert("Tu nombre","Escribe el nombre que verán tus amigos.");
+    if(!name.trim()){setError("Escribe tu nombre para continuar.");return;}
     setBusy(true);setError("");
     try{
       const response=await fetch(`${API}/api/rooms`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({playerId,playerName:name.trim(),mode,pairing,difficulty})});
@@ -77,20 +79,29 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
   };
   const joinRoom=()=>{
     const code=joinCode.trim().toUpperCase();
-    if(code.length<6)return Alert.alert("Código de invitación","Introduce el código de seis caracteres.");
-    if(!name.trim())return Alert.alert("Tu nombre","Escribe el nombre que verán tus amigos.");
+    if(code.length<6){setError("Introduce el codigo de seis caracteres.");return;}
+    if(!name.trim()){setError("Escribe tu nombre para continuar.");return;}
     setBusy(true);setError("");
     const client=io(API,{transports:["websocket","polling"],reconnection:true});
     setSocket(client);
     client.on("connect",()=>client.emit("room:join",{code,playerId,playerName:name.trim()}));
     client.on("room:joined",(data:{seat:Seat;room:Room})=>{setSeat(data.seat);setRoom(data.room);setError("");setBusy(false);});
     client.on("room:state",(data:ServerState)=>{setRoom(data.room);setGame(data.game);setSeat(data.seat);setSelected(null);});
-    client.on("room:error",(data:{message:string})=>{setError(data.message);setBusy(false);Alert.alert("Juan, El Rey del Dominó",data.message);});
+    client.on("room:error",(data:{message:string})=>{setError(data.message);setBusy(false);});
     client.on("connect_error",()=>{setBusy(false);setError("No se pudo conectar con el servidor.");});
   };
   const shareInvite=async()=>{
     if(!room)return;
-    try{await Share.share({message:`¡Vamos a jugar al dominó! Únete a mi mesa de Juan, El Rey del Dominó.\nCódigo: ${room.code}\nAbrir en la app: juanreydeldomino://partida/${room.code}\nEnlace web: ${inviteUrl}`});}catch{}
+    const message = "Vamos a jugar al domino. Codigo: "+room.code+" Enlace: "+inviteUrl;
+    if(Platform.OS === "web"){
+      const nav = globalThis.navigator as Navigator & { share?: (data:{title?:string;text?:string;url?:string})=>Promise<void> };
+      try {
+        if(nav.share) await nav.share({title:"Juan, El Rey del Domino",text:message,url:inviteUrl});
+        else if(typeof window !== "undefined") window.open(`https://wa.me/?text=${encodeURIComponent(message)}`,"_blank","noopener,noreferrer");
+      } catch { setError("No se pudo abrir la opcion para compartir. Enlace: "+inviteUrl); }
+      return;
+    }
+    try{await Share.share({message});}catch{}
   };
   const start=()=>socket?.emit("game:start",{code:room?.code,playerId});
   const play=(move:Move)=>{socket?.emit("game:move",{code:room?.code,playerId,tileId:move.tileId,side:move.side});setSelected(null);};
@@ -99,13 +110,16 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
     if(!selected||!game)return;
     const options=legal.filter(m=>m.tileId===selected);
     if(options.length===1)play(options[0]);
-    else if(options.length>1)Alert.alert("¿Por qué lado?", "Elige dónde colocar la ficha.",[
-      {text:"Izquierda",onPress:()=>play(options.find(m=>m.side==="left")!)},
-      {text:"Derecha",onPress:()=>play(options.find(m=>m.side==="right")!)},
-      {text:"Cancelar",style:"cancel"},
-    ]);
+    else if(options.length>1){
+      if(Platform.OS === "web") setSidePrompt(true);
+      else Alert.alert("\u00bfPor qu\u00e9 lado?", "Elige d\u00f3nde colocar la ficha.",[
+        {text:"Izquierda",onPress:()=>play(options.find(m=>m.side==="left")!)},
+        {text:"Derecha",onPress:()=>play(options.find(m=>m.side==="right")!)},
+        {text:"Cancelar",style:"cancel"},
+      ]);
+    }
   };
-  const leave=()=>{socket?.disconnect();setSocket(null);setRoom(null);setGame(null);setSelected(null);onBack();};
+  const leave=()=>{socket?.disconnect();setSocket(null);setRoom(null);setGame(null);setSelected(null);setSidePrompt(false);onBack();};
 
   if(!room)return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.container}>
     <TouchableOpacity onPress={onBack}><Text style={s.back}>‹  VOLVER</Text></TouchableOpacity>
@@ -175,7 +189,8 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
       <ScrollView horizontal contentContainerStyle={s.hand} showsHorizontalScrollIndicator={false}>
         {game.hand.map(t=>{const playable=legal.some(m=>m.tileId===t.id);return <TouchableOpacity key={t.id} disabled={!playable||!isMyTurn} onPress={()=>setSelected(t.id)} style={[s.handItem,selected===t.id&&s.handSelected,!playable&&s.handDisabled]}><TileView tile={t}/></TouchableOpacity>;})}
       </ScrollView>
-      <View style={s.handActions}><Button label="COLOCAR FICHA" onPress={playSelected} disabled={!isMyTurn||!selected||!selectedMoves.length}/><TouchableOpacity onPress={pass} disabled={!canPass} style={[s.passBtn,!canPass&&{opacity:.3}]}><Text style={s.passText}>PASAR</Text></TouchableOpacity></View>
+      {sidePrompt&&<View style={s.sidePrompt}><Text style={s.messageText}>Elige el extremo donde colocar la ficha</Text><View style={s.handActions}><Button label="IZQUIERDA" onPress={()=>{const m=selectedMoves.find(x=>x.side==="left");if(m)play(m);setSidePrompt(false);}} disabled={!selectedMoves.some(x=>x.side==="left")}/><Button label="DERECHA" onPress={()=>{const m=selectedMoves.find(x=>x.side==="right");if(m)play(m);setSidePrompt(false);}} disabled={!selectedMoves.some(x=>x.side==="right")}/><Button label="CANCELAR" muted onPress={()=>setSidePrompt(false)}/></View></View>}
+      <View style={s.handActions}><Button label="COLOCAR FICHA" onPress={playSelected} disabled={!isMyTurn||!selected||!selectedMoves.length||sidePrompt}/><TouchableOpacity onPress={pass} disabled={!canPass} style={[s.passBtn,!canPass&&{opacity:.3}]}><Text style={s.passText}>PASAR</Text></TouchableOpacity></View>
     </View>}
   </SafeAreaView>;
 }
@@ -199,5 +214,6 @@ const s=StyleSheet.create({
  message:{backgroundColor:P.panel,borderRadius:10,marginHorizontal:12,padding:9,alignItems:"center"},messageText:{color:P.muted,fontSize:11},
  handPanel:{paddingHorizontal:12,paddingBottom:8},handHead:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},hand:{alignItems:"center",gap:7,paddingVertical:4},handItem:{padding:2,borderRadius:9,borderWidth:1,borderColor:"transparent"},handSelected:{borderColor:P.gold,backgroundColor:"#294C3B",transform:[{translateY:-4}]},handDisabled:{opacity:.35},handActions:{flexDirection:"row",alignItems:"center",gap:8},passBtn:{height:50,paddingHorizontal:15,borderRadius:13,borderWidth:1,borderColor:P.line,alignItems:"center",justifyContent:"center"},passText:{color:P.muted,fontSize:10,fontWeight:"900"},
  tile:{width:47,height:72,backgroundColor:P.tile,borderRadius:8,borderWidth:1,borderColor:"#D6CCAD",alignItems:"center",justifyContent:"space-evenly",paddingVertical:3},tileSmall:{width:36,height:55,borderRadius:6},pip:{color:P.ink,fontSize:19,fontWeight:"900"},pipSmall:{fontSize:15},tileLine:{height:1,width:"70%",backgroundColor:"#B7AD91"},
+ sidePrompt:{backgroundColor:P.panel,borderWidth:1,borderColor:P.gold,borderRadius:12,padding:10,marginBottom:8},
  endPanel:{padding:12},endTitle:{color:P.gold,fontSize:16,fontWeight:"900",textAlign:"center",margin:8},
 });
