@@ -28,10 +28,10 @@ function PipFace({value,small=false}:{value:number;small?:boolean}) {
   </View>;
 }
 
-function TileView({tile,small=false,rotated=false}:{tile:Tile;small?:boolean;rotated?:boolean}) {
-  return <View style={[s.tile,small&&s.tileSmall,rotated&&s.tileRotated]}>
+function TileView({tile,small=false,horizontal=false}:{tile:Tile;small?:boolean;horizontal?:boolean}) {
+  return <View style={[s.tile,small&&s.tileSmall,horizontal&&s.tileHorizontal]}>
     <PipFace value={tile.a} small={small}/>
-    <View style={s.tileLine}/>
+    <View style={[s.tileLine,horizontal&&s.tileLineHorizontal]}/>
     <PipFace value={tile.b} small={small}/>
   </View>;
 }
@@ -50,7 +50,12 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
   const compact=width<390;
   const shortScreen=height<740;
   const wideScreen=width>=900;
-  const [name,setName]=useState("Juan");
+  const [name,setName]=useState(()=>{
+    if(Platform.OS==="web"&&typeof window!=="undefined"){
+      try{return window.localStorage.getItem("juan-domino-player-name")??"";}catch{return "";}
+    }
+    return "";
+  });
   const [joinCode,setJoinCode]=useState("");
   const [mode,setMode]=useState<"four-humans"|"two-humans-ai">("four-humans");
   const [pairing,setPairing]=useState<"human-ai"|"mixed">("human-ai");
@@ -162,7 +167,7 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
     <Text style={s.kicker}>MESA PRIVADA · EN TIEMPO REAL</Text><Text style={s.heading}>Juega con tus amigos</Text>
     <Text style={s.description}>Crea una mesa y comparte el código por WhatsApp, o entra en la mesa de un contacto.</Text>
     <Text style={s.label}>TU NOMBRE</Text>
-    <TextInput value={name} onChangeText={setName} placeholder="Cómo te llamas" placeholderTextColor="#789487" style={s.input} maxLength={24}/>
+    <TextInput value={name} onChangeText={value=>{setName(value);if(Platform.OS==="web"&&typeof window!=="undefined"){try{window.localStorage.setItem("juan-domino-player-name",value);}catch{}}}} placeholder="Escribe el nombre que verán los demás" placeholderTextColor="#789487" style={s.input} maxLength={24} autoCapitalize="words" returnKeyType="done"/>
     <Text style={s.label}>TIPO DE PARTIDA</Text>
     <TouchableOpacity onPress={()=>setMode("four-humans")} style={[s.choice,mode==="four-humans"&&s.choiceOn]}>
       <Text style={s.choiceTitle}>4 jugadores reales</Text><Text style={s.choiceText}>Cuatro móviles, dos parejas.</Text>
@@ -214,7 +219,7 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
     <View style={s.tableMiddle}>
       <View style={s.sideSeat}><Text style={s.seatName}>{game.players[1]?.name}</Text><Text style={s.seatCount}>{game.handCounts[1]}</Text></View>
       <ScrollView horizontal contentContainerStyle={s.board} showsHorizontalScrollIndicator={false}>
-        {game.board.length?game.board.map((t,i)=><View key={t.id+"-"+i} style={s.boardTile}><TileView tile={{id:t.id,a:t.left,b:t.right}} small rotated/></View>):<Text style={s.wait}>Esperando primera ficha…</Text>}
+        {game.board.length?game.board.map((t,i)=><View key={t.id+"-"+i} style={s.boardTile}><TileView tile={{id:t.id,a:t.left,b:t.right}} small horizontal/></View>):<Text style={s.wait}>Esperando primera ficha…</Text>}
       </ScrollView>
       <View style={s.sideSeat}><Text style={s.seatName}>{game.players[3]?.name}</Text><Text style={s.seatCount}>{game.handCounts[3]}</Text></View>
     </View>
@@ -247,10 +252,10 @@ const s=StyleSheet.create({
  playerRow:{flexDirection:"row",justifyContent:"space-between",padding:13,backgroundColor:P.panel,borderRadius:10,marginBottom:7},playerSeat:{color:P.green,fontSize:10,fontWeight:"900"},playerName:{color:P.text,fontSize:12,fontWeight:"800"},hint:{color:P.muted,fontSize:11,marginTop:7,lineHeight:17},wait:{color:P.muted,fontSize:12,textAlign:"center",marginTop:16},
  gameHeader:{height:52,flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:12},gameHeaderWide:{width:"100%",maxWidth:1180,alignSelf:"center"},gameTitle:{color:P.text,fontSize:10,fontWeight:"900",letterSpacing:1},gameTitleCompact:{fontSize:7,letterSpacing:0.2},share:{color:P.green,fontSize:10,fontWeight:"900"},
  scoreRow:{flexDirection:"row",marginHorizontal:12,backgroundColor:P.panel,borderRadius:12,padding:8},scoreRowWide:{width:"100%",maxWidth:1180,alignSelf:"center"},score:{flex:1,alignItems:"center"},scoreLabel:{color:P.green,fontSize:9,fontWeight:"900"},scoreNumber:{color:P.green,fontSize:22,fontWeight:"900"},scoreHint:{color:"#73998A",fontSize:8,fontWeight:"800",letterSpacing:1,textAlign:"center",marginTop:3},
- table:{flex:1,minHeight:210,margin:9,backgroundColor:"#155039",borderRadius:20,borderWidth:2,borderColor:"#27694C",padding:8,justifyContent:"space-between"},tableWide:{width:"100%",maxWidth:1180,alignSelf:"center"},tableCompact:{margin:6,padding:6,borderRadius:16},tableShort:{minHeight:175},seatTop:{alignItems:"center"},seatBottom:{alignItems:"center"},seatName:{color:P.text,fontSize:11,fontWeight:"900"},seatCount:{color:"#A9CDB8",fontSize:9,marginTop:3},tableMiddle:{flex:1,flexDirection:"row",alignItems:"center",gap:5},sideSeat:{width:52,alignItems:"center"},board:{alignItems:"center",justifyContent:"center",gap:5,flexGrow:1,paddingHorizontal:8},boardTile:{width:60,height:40,alignItems:"center",justifyContent:"center",flexShrink:0},
+ table:{flex:1,minHeight:210,margin:9,backgroundColor:"#155039",borderRadius:20,borderWidth:2,borderColor:"#27694C",padding:8,justifyContent:"space-between"},tableWide:{width:"100%",maxWidth:1180,alignSelf:"center"},tableCompact:{margin:6,padding:6,borderRadius:16},tableShort:{minHeight:175},seatTop:{alignItems:"center"},seatBottom:{alignItems:"center"},seatName:{color:P.text,fontSize:11,fontWeight:"900"},seatCount:{color:"#A9CDB8",fontSize:9,marginTop:3},tableMiddle:{flex:1,flexDirection:"row",alignItems:"center",gap:5},sideSeat:{width:52,alignItems:"center"},board:{alignItems:"center",justifyContent:"flex-start",gap:8,flexGrow:1,paddingHorizontal:12,paddingVertical:5},boardTile:{width:88,height:60,alignItems:"center",justifyContent:"center",flexShrink:0},
  message:{backgroundColor:P.panel,borderRadius:10,marginHorizontal:12,padding:9,alignItems:"center"},messageWide:{width:"100%",maxWidth:1180,alignSelf:"center"},messageText:{color:P.muted,fontSize:11},
  handPanel:{paddingHorizontal:10,paddingBottom:6},handPanelWide:{width:"100%",maxWidth:1180,alignSelf:"center"},handPanelCompact:{paddingHorizontal:7,paddingBottom:4},handHead:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},hand:{alignItems:"center",gap:7,paddingVertical:4},handItem:{padding:2,borderRadius:9,borderWidth:1,borderColor:"transparent"},handSelected:{borderColor:P.gold,backgroundColor:"#294C3B",transform:[{translateY:-4}]},handDisabled:{opacity:.35},handActions:{flexDirection:"row",alignItems:"center",gap:8},passBtn:{height:50,paddingHorizontal:15,borderRadius:13,borderWidth:1,borderColor:P.line,alignItems:"center",justifyContent:"center"},passText:{color:P.muted,fontSize:10,fontWeight:"900"},
- tile:{width:50,height:76,backgroundColor:"#FFF9E8",borderRadius:7,borderWidth:1,borderColor:"#CFC4A5",alignItems:"center",justifyContent:"space-evenly",paddingVertical:4,shadowColor:"#000",shadowOpacity:.16,shadowRadius:2,shadowOffset:{width:0,height:1},elevation:2},tileSmall:{width:38,height:58,borderRadius:6,paddingVertical:3},tileRotated:{transform:[{rotate:"90deg"}]},pipGrid:{width:30,height:30,flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"center"},pipGridSmall:{width:24,height:24},pipSlot:{width:"33.333%",height:"33.333%",alignItems:"center",justifyContent:"center"},pipDot:{width:7.5,height:7.5,borderRadius:4,backgroundColor:"#17392D"},pipDotSmall:{width:5.5,height:5.5,borderRadius:3},tileLine:{height:1,width:"78%",backgroundColor:"#A99D7E"},
+ tile:{width:54,height:82,backgroundColor:"#F7F0D8",borderRadius:10,borderWidth:1.5,borderColor:"#D8CBA8",alignItems:"center",justifyContent:"space-evenly",paddingVertical:5,shadowColor:"#000",shadowOpacity:.24,shadowRadius:4,shadowOffset:{width:0,height:2},elevation:4},tileSmall:{width:46,height:70,borderRadius:8,paddingVertical:4},tileHorizontal:{width:82,height:54,flexDirection:"row",paddingHorizontal:5,paddingVertical:0},pipGrid:{width:34,height:34,flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"center",backgroundColor:"#F1E8CC",borderRadius:5},pipGridSmall:{width:27,height:27},pipSlot:{width:"33.333%",height:"33.333%",alignItems:"center",justifyContent:"center"},pipDot:{width:8,height:8,borderRadius:5,backgroundColor:"#17392D"},pipDotSmall:{width:6.5,height:6.5,borderRadius:4},tileLine:{height:1.5,width:"78%",backgroundColor:"#B7A77D"},tileLineHorizontal:{height:"76%",width:1.5},
  sidePrompt:{backgroundColor:P.panel,borderWidth:1,borderColor:P.gold,borderRadius:12,padding:10,marginBottom:8},
  endPanel:{padding:12},endTitle:{color:P.gold,fontSize:16,fontWeight:"900",textAlign:"center",margin:8},
 });
