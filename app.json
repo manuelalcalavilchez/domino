@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Juan, El Rey del Dominó",
+    "slug": "juan-el-rey-del-domino",
+    "version": "0.1.0",
+    "orientation": "landscape",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tecnologiaalcala.juanelreydeldomino"
+    },
+    "android": {
+      "package": "com.tecnologiaalcala.juanelreydeldomino",
+      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png",
+        "backgroundColor": "#071D18"
+      }
+    },
+    "web": { "bundler": "metro" },
+    "scheme": "juanreydeldomino",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#071D18"
+    }
+  }
+}
