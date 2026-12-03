@@ -30,9 +30,15 @@ function PipFace({value,small=false}:{value:number;small?:boolean}) {
 
 function TileView({tile,small=false,horizontal=false}:{tile:Tile;small?:boolean;horizontal?:boolean}) {
   return <View style={[s.tile,small&&s.tileSmall,horizontal&&s.tileHorizontal]}>
-    <PipFace value={tile.a} small={small}/>
-    <View style={[s.tileLine,horizontal&&s.tileLineHorizontal]}/>
-    <PipFace value={tile.b} small={small}/>
+    <View style={[s.tileFaces,horizontal&&s.tileFacesHorizontal]}>
+      <View style={[s.facePlate,small&&s.facePlateSmall,horizontal&&s.facePlateHorizontal,small&&horizontal&&s.facePlateCompactHorizontal]}>
+        <PipFace value={tile.a} small={small}/>
+      </View>
+      <View style={[s.tileLine,horizontal&&s.tileLineHorizontal]}/>
+      <View style={[s.facePlate,small&&s.facePlateSmall,horizontal&&s.facePlateHorizontal,small&&horizontal&&s.facePlateCompactHorizontal]}>
+        <PipFace value={tile.b} small={small}/>
+      </View>
+    </View>
   </View>;
 }
 function Button({label,onPress,muted=false,disabled=false}:{label:string;onPress:()=>void;muted?:boolean;disabled?:boolean}) {
@@ -255,7 +261,7 @@ const s=StyleSheet.create({
  table:{flex:1,minHeight:210,margin:9,backgroundColor:"#155039",borderRadius:20,borderWidth:2,borderColor:"#27694C",padding:8,justifyContent:"space-between"},tableWide:{width:"100%",maxWidth:1180,alignSelf:"center"},tableCompact:{margin:6,padding:6,borderRadius:16},tableShort:{minHeight:175},seatTop:{alignItems:"center"},seatBottom:{alignItems:"center"},seatName:{color:P.text,fontSize:11,fontWeight:"900"},seatCount:{color:"#A9CDB8",fontSize:9,marginTop:3},tableMiddle:{flex:1,flexDirection:"row",alignItems:"center",gap:5},sideSeat:{width:52,alignItems:"center"},board:{alignItems:"center",justifyContent:"flex-start",gap:8,flexGrow:1,paddingHorizontal:12,paddingVertical:5},boardTile:{width:88,height:60,alignItems:"center",justifyContent:"center",flexShrink:0},
  message:{backgroundColor:P.panel,borderRadius:10,marginHorizontal:12,padding:9,alignItems:"center"},messageWide:{width:"100%",maxWidth:1180,alignSelf:"center"},messageText:{color:P.muted,fontSize:11},
  handPanel:{paddingHorizontal:10,paddingBottom:6},handPanelWide:{width:"100%",maxWidth:1180,alignSelf:"center"},handPanelCompact:{paddingHorizontal:7,paddingBottom:4},handHead:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},hand:{alignItems:"center",gap:7,paddingVertical:4},handItem:{padding:2,borderRadius:9,borderWidth:1,borderColor:"transparent"},handSelected:{borderColor:P.gold,backgroundColor:"#294C3B",transform:[{translateY:-4}]},handDisabled:{opacity:.35},handActions:{flexDirection:"row",alignItems:"center",gap:8},passBtn:{height:50,paddingHorizontal:15,borderRadius:13,borderWidth:1,borderColor:P.line,alignItems:"center",justifyContent:"center"},passText:{color:P.muted,fontSize:10,fontWeight:"900"},
- tile:{width:54,height:82,backgroundColor:"#F7F0D8",borderRadius:10,borderWidth:1.5,borderColor:"#D8CBA8",alignItems:"center",justifyContent:"space-evenly",paddingVertical:5,shadowColor:"#000",shadowOpacity:.24,shadowRadius:4,shadowOffset:{width:0,height:2},elevation:4},tileSmall:{width:46,height:70,borderRadius:8,paddingVertical:4},tileHorizontal:{width:82,height:54,flexDirection:"row",paddingHorizontal:5,paddingVertical:0},pipGrid:{width:34,height:34,flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"center",backgroundColor:"#F1E8CC",borderRadius:5},pipGridSmall:{width:27,height:27},pipSlot:{width:"33.333%",height:"33.333%",alignItems:"center",justifyContent:"center"},pipDot:{width:8,height:8,borderRadius:5,backgroundColor:"#17392D"},pipDotSmall:{width:6.5,height:6.5,borderRadius:4},tileLine:{height:1.5,width:"78%",backgroundColor:"#B7A77D"},tileLineHorizontal:{height:"76%",width:1.5},
+ tile:{width:56,height:84,backgroundColor:"#142A24",borderRadius:12,borderWidth:2,borderColor:"#C5A96A",alignItems:"center",justifyContent:"center",padding:4,shadowColor:"#000",shadowOpacity:.38,shadowRadius:6,shadowOffset:{width:0,height:3},elevation:6},tileSmall:{width:48,height:72,borderRadius:10,padding:3},tileHorizontal:{width:82,height:54,flexDirection:"row",paddingHorizontal:3,paddingVertical:3},tileFaces:{flex:1,width:"100%",alignItems:"center",justifyContent:"space-evenly"},tileFacesHorizontal:{flexDirection:"row",justifyContent:"space-evenly"},facePlate:{width:42,height:31,backgroundColor:"#F5EBD0",borderRadius:7,borderWidth:1,borderColor:"#D9C79C",alignItems:"center",justifyContent:"center",shadowColor:"#000",shadowOpacity:.12,shadowRadius:1,shadowOffset:{width:0,height:1},elevation:1},facePlateSmall:{width:36,height:27},facePlateHorizontal:{width:31,height:40},facePlateCompactHorizontal:{width:29,height:38},pipGrid:{width:28,height:28,flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"center",backgroundColor:"transparent"},pipGridSmall:{width:23,height:23},pipSlot:{width:"33.333%",height:"33.333%",alignItems:"center",justifyContent:"center"},pipDot:{width:8,height:8,borderRadius:5,backgroundColor:"#17251F",borderWidth:.5,borderColor:"#09140F"},pipDotSmall:{width:6.5,height:6.5,borderRadius:4},tileLine:{height:2.5,width:"76%",backgroundColor:"#D8BC78",borderRadius:2},tileLineHorizontal:{height:"72%",width:2.5},
  sidePrompt:{backgroundColor:P.panel,borderWidth:1,borderColor:P.gold,borderRadius:12,padding:10,marginBottom:8},
  endPanel:{padding:12},endTitle:{color:P.gold,fontSize:16,fontWeight:"900",textAlign:"center",margin:8},
 });
