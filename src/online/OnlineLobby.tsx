@@ -30,6 +30,7 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
   const {width,height}=useWindowDimensions();
   const compact=width<390;
   const shortScreen=height<740;
+  const wideScreen=width>=900;
   const [name,setName]=useState("Jugador");
   const [joinCode,setJoinCode]=useState("");
   const [mode,setMode]=useState<"four-humans"|"two-humans-ai">("four-humans");
@@ -124,7 +125,7 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
   };
   const leave=()=>{socket?.disconnect();setSocket(null);setRoom(null);setGame(null);setSelected(null);setSidePrompt(false);onBack();};
 
-  if(!room)return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.container}>
+  if(!room)return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={[s.container,wideScreen&&s.containerWide]}>
     <TouchableOpacity onPress={onBack}><Text style={s.back}>‹  VOLVER</Text></TouchableOpacity>
     <Text style={s.kicker}>MESA PRIVADA · EN TIEMPO REAL</Text><Text style={s.heading}>Juega con tus amigos</Text>
     <Text style={s.description}>Crea una mesa y comparte el código por WhatsApp, o entra en la mesa de un contacto.</Text>
@@ -153,7 +154,7 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
     <Text style={s.foot}>Las mesas privadas se cierran automáticamente tras 6 horas.</Text>
   </ScrollView></SafeAreaView>;
 
-  if(!game)return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.container}>
+  if(!game)return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={[s.container,wideScreen&&s.containerWide]}>
     <TouchableOpacity onPress={leave}><Text style={s.back}>‹  SALIR DE LA MESA</Text></TouchableOpacity>
     <Text style={s.kicker}>INVITACIÓN LISTA</Text><Text style={s.heading}>Mesa {room.code}</Text>
     <Text style={s.description}>Comparte el código con tus contactos. Cuando estén sentados, quien creó la mesa podrá iniciar.</Text>
@@ -169,13 +170,13 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
   const isMyTurn=game.turn===seat;
   const canPass=isMyTurn&&legal.length===0&&game.status==="playing";
   const selectedMoves=selected?legal.filter(m=>m.tileId===selected):[];
-  return <SafeAreaView style={s.safe}><View style={s.gameHeader}>
+  return <SafeAreaView style={s.safe}><View style={[s.gameHeader,wideScreen&&s.gameHeaderWide]}>
     <TouchableOpacity onPress={leave}><Text style={s.back}>‹ SALIR</Text></TouchableOpacity>
     <View style={{alignItems:"center"}}><Text style={[s.gameTitle,compact&&s.gameTitleCompact]}>♛ JUAN, EL REY DEL DOMINÓ</Text><Text style={s.codeHint}>MESA {room.code}</Text></View>
     <TouchableOpacity onPress={shareInvite}><Text style={s.share}>INVITAR</Text></TouchableOpacity>
   </View>
-  <View style={s.scoreRow}><View style={s.score}><Text style={s.scoreLabel}>PAREJA VERDE</Text><Text style={s.scoreNumber}>{game.scores[0]}</Text></View><View style={s.score}><Text style={[s.scoreLabel,{color:P.gold}]}>PAREJA ORO</Text><Text style={[s.scoreNumber,{color:P.gold}]}>{game.scores[1]}</Text></View></View>
-  <View style={[s.table,compact&&s.tableCompact,shortScreen&&s.tableShort]}>
+  <View style={[s.scoreRow,wideScreen&&s.scoreRowWide]}><View style={s.score}><Text style={s.scoreLabel}>PAREJA VERDE</Text><Text style={s.scoreNumber}>{game.scores[0]}</Text></View><View style={s.score}><Text style={[s.scoreLabel,{color:P.gold}]}>PAREJA ORO</Text><Text style={[s.scoreNumber,{color:P.gold}]}>{game.scores[1]}</Text></View></View>
+  <View style={[s.table,wideScreen&&s.tableWide,compact&&s.tableCompact,shortScreen&&s.tableShort]}>
     <View style={s.seatTop}><Text style={s.seatName}>{game.players[2]?.name}</Text><Text style={s.seatCount}>{game.handCounts[2]} fichas</Text></View>
     <View style={s.tableMiddle}>
       <View style={s.sideSeat}><Text style={s.seatName}>{game.players[1]?.name}</Text><Text style={s.seatCount}>{game.handCounts[1]}</Text></View>
@@ -186,11 +187,11 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
     </View>
     <View style={s.seatBottom}><Text style={[s.seatName,{color:isMyTurn?P.green:P.text}]}>{game.players[seat]?.name} {isMyTurn?"· TU TURNO":""}</Text><Text style={s.seatCount}>{game.handCounts[seat]} fichas</Text></View>
   </View>
-  <View style={s.message}><Text style={s.messageText}>{game.message}</Text></View>
+  <View style={[s.message,wideScreen&&s.messageWide]}><Text style={s.messageText}>{game.message}</Text></View>
   {game.status!=="playing"?<View style={s.endPanel}><Text style={s.endTitle}>{game.status==="match-over"?"¡PARTIDA COMPLETADA!":game.winner===null?"¡EMPATE!":"¡RONDA TERMINADA!"}</Text>{room.players[0]?.id===playerId?<Button label="SIGUIENTE RONDA" onPress={()=>socket?.emit("game:next-round",{code:room.code,playerId})}/>:<Text style={s.wait}>Esperando a que quien creó la mesa continúe…</Text>}</View>:
-    <View style={[s.handPanel,compact&&s.handPanelCompact]}><View style={s.handHead}><Text style={s.label}>TUS FICHAS</Text><Text style={s.seatCount}>{game.hand.length} restantes</Text></View>
+    <View style={[s.handPanel,wideScreen&&s.handPanelWide,compact&&s.handPanelCompact]}><View style={s.handHead}><Text style={s.label}>TUS FICHAS</Text><Text style={s.seatCount}>{game.hand.length} restantes</Text></View>
       <ScrollView horizontal contentContainerStyle={s.hand} showsHorizontalScrollIndicator={false}>
-        {game.hand.map(t=>{const playable=legal.some(m=>m.tileId===t.id);return <TouchableOpacity key={t.id} disabled={!playable||!isMyTurn} onPress={()=>setSelected(t.id)} style={[s.handItem,selected===t.id&&s.handSelected,!playable&&s.handDisabled]}><TileView tile={t} small={compact}/></TouchableOpacity>;})}
+        {game.hand.map(t=>{const playable=legal.some(m=>m.tileId===t.id);return <TouchableOpacity key={t.id} disabled={!playable||!isMyTurn} onPress={()=>{setSelected(t.id);setSidePrompt(false);}} style={[s.handItem,selected===t.id&&s.handSelected,!playable&&s.handDisabled]}><TileView tile={t} small={compact}/></TouchableOpacity>;})}
       </ScrollView>
       {sidePrompt&&<View style={s.sidePrompt}><Text style={s.messageText}>Elige el extremo donde colocar la ficha</Text><View style={s.handActions}><Button label="IZQUIERDA" onPress={()=>{const m=selectedMoves.find(x=>x.side==="left");if(m)play(m);setSidePrompt(false);}} disabled={!selectedMoves.some(x=>x.side==="left")}/><Button label="DERECHA" onPress={()=>{const m=selectedMoves.find(x=>x.side==="right");if(m)play(m);setSidePrompt(false);}} disabled={!selectedMoves.some(x=>x.side==="right")}/><Button label="CANCELAR" muted onPress={()=>setSidePrompt(false)}/></View></View>}
       <View style={s.handActions}><Button label="COLOCAR FICHA" onPress={playSelected} disabled={!isMyTurn||!selected||!selectedMoves.length||sidePrompt}/><TouchableOpacity onPress={pass} disabled={!canPass} style={[s.passBtn,!canPass&&{opacity:.3}]}><Text style={s.passText}>PASAR</Text></TouchableOpacity></View>
@@ -199,7 +200,7 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
 }
 
 const s=StyleSheet.create({
- safe:{flex:1,backgroundColor:P.bg},container:{padding:22,paddingBottom:34,flexGrow:1},
+ safe:{flex:1,backgroundColor:P.bg},container:{padding:22,paddingBottom:34,flexGrow:1},containerWide:{width:"100%",maxWidth:680,alignSelf:"center"},
  back:{color:P.green,fontWeight:"900",fontSize:12,letterSpacing:1,marginBottom:24},
  kicker:{color:P.gold,fontWeight:"900",fontSize:10,letterSpacing:2},heading:{color:P.text,fontWeight:"900",fontSize:29,marginTop:8},description:{color:P.muted,fontSize:13,lineHeight:20,marginTop:8,marginBottom:12},
  label:{color:P.gold,fontWeight:"900",fontSize:10,letterSpacing:1.5,marginTop:17,marginBottom:9},
@@ -211,11 +212,11 @@ const s=StyleSheet.create({
  error:{color:"#FF9C8B",fontSize:12,marginTop:12},foot:{color:"#668678",fontSize:10,textAlign:"center",marginTop:22},
  codeCard:{backgroundColor:P.panel,borderRadius:18,borderWidth:1,borderColor:P.line,alignItems:"center",padding:22,marginVertical:16},codeLabel:{color:P.gold,fontSize:10,fontWeight:"900",letterSpacing:1.5},code:{color:P.text,fontSize:42,fontWeight:"900",letterSpacing:7,marginVertical:7},codeHint:{color:P.muted,fontSize:10},
  playerRow:{flexDirection:"row",justifyContent:"space-between",padding:13,backgroundColor:P.panel,borderRadius:10,marginBottom:7},playerSeat:{color:P.green,fontSize:10,fontWeight:"900"},playerName:{color:P.text,fontSize:12,fontWeight:"800"},hint:{color:P.muted,fontSize:11,marginTop:7,lineHeight:17},wait:{color:P.muted,fontSize:12,textAlign:"center",marginTop:16},
- gameHeader:{height:52,flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:12},gameTitle:{color:P.text,fontSize:10,fontWeight:"900",letterSpacing:1},gameTitleCompact:{fontSize:7,letterSpacing:0.2},share:{color:P.green,fontSize:10,fontWeight:"900"},
- scoreRow:{flexDirection:"row",marginHorizontal:12,backgroundColor:P.panel,borderRadius:12,padding:8},score:{flex:1,alignItems:"center"},scoreLabel:{color:P.green,fontSize:9,fontWeight:"900"},scoreNumber:{color:P.green,fontSize:22,fontWeight:"900"},
- table:{flex:1,minHeight:210,margin:9,backgroundColor:"#155039",borderRadius:20,borderWidth:2,borderColor:"#27694C",padding:8,justifyContent:"space-between"},tableCompact:{margin:6,padding:6,borderRadius:16},tableShort:{minHeight:175},seatTop:{alignItems:"center"},seatBottom:{alignItems:"center"},seatName:{color:P.text,fontSize:11,fontWeight:"900"},seatCount:{color:"#A9CDB8",fontSize:9,marginTop:3},tableMiddle:{flex:1,flexDirection:"row",alignItems:"center",gap:5},sideSeat:{width:52,alignItems:"center"},board:{alignItems:"center",justifyContent:"center",gap:3,flexGrow:1},boardTile:{transform:[{rotate:"90deg"}],marginHorizontal:-3},
- message:{backgroundColor:P.panel,borderRadius:10,marginHorizontal:12,padding:9,alignItems:"center"},messageText:{color:P.muted,fontSize:11},
- handPanel:{paddingHorizontal:10,paddingBottom:6},handPanelCompact:{paddingHorizontal:7,paddingBottom:4},handHead:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},hand:{alignItems:"center",gap:7,paddingVertical:4},handItem:{padding:2,borderRadius:9,borderWidth:1,borderColor:"transparent"},handSelected:{borderColor:P.gold,backgroundColor:"#294C3B",transform:[{translateY:-4}]},handDisabled:{opacity:.35},handActions:{flexDirection:"row",alignItems:"center",gap:8},passBtn:{height:50,paddingHorizontal:15,borderRadius:13,borderWidth:1,borderColor:P.line,alignItems:"center",justifyContent:"center"},passText:{color:P.muted,fontSize:10,fontWeight:"900"},
+ gameHeader:{height:52,flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:12},gameHeaderWide:{width:"100%",maxWidth:1180,alignSelf:"center"},gameTitle:{color:P.text,fontSize:10,fontWeight:"900",letterSpacing:1},gameTitleCompact:{fontSize:7,letterSpacing:0.2},share:{color:P.green,fontSize:10,fontWeight:"900"},
+ scoreRow:{flexDirection:"row",marginHorizontal:12,backgroundColor:P.panel,borderRadius:12,padding:8},scoreRowWide:{width:"100%",maxWidth:1180,alignSelf:"center"},score:{flex:1,alignItems:"center"},scoreLabel:{color:P.green,fontSize:9,fontWeight:"900"},scoreNumber:{color:P.green,fontSize:22,fontWeight:"900"},
+ table:{flex:1,minHeight:210,margin:9,backgroundColor:"#155039",borderRadius:20,borderWidth:2,borderColor:"#27694C",padding:8,justifyContent:"space-between"},tableWide:{width:"100%",maxWidth:1180,alignSelf:"center"},tableCompact:{margin:6,padding:6,borderRadius:16},tableShort:{minHeight:175},seatTop:{alignItems:"center"},seatBottom:{alignItems:"center"},seatName:{color:P.text,fontSize:11,fontWeight:"900"},seatCount:{color:"#A9CDB8",fontSize:9,marginTop:3},tableMiddle:{flex:1,flexDirection:"row",alignItems:"center",gap:5},sideSeat:{width:52,alignItems:"center"},board:{alignItems:"center",justifyContent:"center",gap:3,flexGrow:1},boardTile:{transform:[{rotate:"90deg"}],marginHorizontal:-3},
+ message:{backgroundColor:P.panel,borderRadius:10,marginHorizontal:12,padding:9,alignItems:"center"},messageWide:{width:"100%",maxWidth:1180,alignSelf:"center"},messageText:{color:P.muted,fontSize:11},
+ handPanel:{paddingHorizontal:10,paddingBottom:6},handPanelWide:{width:"100%",maxWidth:1180,alignSelf:"center"},handPanelCompact:{paddingHorizontal:7,paddingBottom:4},handHead:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},hand:{alignItems:"center",gap:7,paddingVertical:4},handItem:{padding:2,borderRadius:9,borderWidth:1,borderColor:"transparent"},handSelected:{borderColor:P.gold,backgroundColor:"#294C3B",transform:[{translateY:-4}]},handDisabled:{opacity:.35},handActions:{flexDirection:"row",alignItems:"center",gap:8},passBtn:{height:50,paddingHorizontal:15,borderRadius:13,borderWidth:1,borderColor:P.line,alignItems:"center",justifyContent:"center"},passText:{color:P.muted,fontSize:10,fontWeight:"900"},
  tile:{width:47,height:72,backgroundColor:P.tile,borderRadius:8,borderWidth:1,borderColor:"#D6CCAD",alignItems:"center",justifyContent:"space-evenly",paddingVertical:3},tileSmall:{width:36,height:55,borderRadius:6},pip:{color:P.ink,fontSize:19,fontWeight:"900"},pipSmall:{fontSize:15},tileLine:{height:1,width:"70%",backgroundColor:"#B7AD91"},
  sidePrompt:{backgroundColor:P.panel,borderWidth:1,borderColor:P.gold,borderRadius:12,padding:10,marginBottom:8},
  endPanel:{padding:12},endTitle:{color:P.gold,fontSize:16,fontWeight:"900",textAlign:"center",margin:8},

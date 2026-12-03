@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Alert, Linking, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity,
+  Alert, Linking, Platform, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity,
   View, useWindowDimensions,
 } from "react-native";
 import {
@@ -43,11 +43,13 @@ export default function App() {
   const { width, height } = useWindowDimensions();
   const compact = width < 390;
   const shortScreen = height < 740;
+  const wideScreen = width >= 900;
   const [screen, setScreen] = useState<Screen>("home");
   const [pairing, setPairing] = useState<Pairing>("human-ai");
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
   const [game, setGame] = useState<GameState | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [sidePrompt, setSidePrompt] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [round, setRound] = useState(1);
   const [thinking, setThinking] = useState(false);
@@ -81,6 +83,7 @@ export default function App() {
           ] as const;
     setGame(createGame(players as any));
     setSelected(null);
+    setSidePrompt(false);
     setRound(1);
     setScreen("game");
   };
@@ -108,12 +111,14 @@ export default function App() {
     if (!game) return;
     setGame(playMove(game, game.turn, move));
     setSelected(null);
+    setSidePrompt(false);
   };
 
   const playSelected = () => {
     if (!selected || !game) return;
     const moves = currentMoves.filter(m => m.tileId === selected);
     if (moves.length === 1) takeTurn(moves[0]);
+    else if (moves.length > 1 && Platform.OS === "web") setSidePrompt(true);
     else if (moves.length > 1) Alert.alert("¿Por qué lado?", "Elige dónde colocar la ficha.", [
       { text: "Izquierda", onPress: () => takeTurn(moves.find(m => m.side === "left")!) },
       { text: "Derecha", onPress: () => takeTurn(moves.find(m => m.side === "right")!) },
@@ -127,6 +132,7 @@ export default function App() {
     const old = game.players;
     setGame(createGame(old, scores));
     setSelected(null);
+    setSidePrompt(false);
     setRound(r => r + 1);
   };
 
@@ -136,7 +142,7 @@ export default function App() {
   if (screen === "home") return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" />
-      <ScrollView contentContainerStyle={styles.home}>
+      <ScrollView contentContainerStyle={[styles.home, wideScreen && styles.homeWide]}>
         <View style={styles.brandMark}><Text style={styles.crown}>♛</Text></View>
         <Text style={styles.eyebrow}>EL JUEGO DE SIEMPRE, COMO NUNCA</Text>
         <Text style={styles.brandTitle}>JUAN, EL REY{"\n"}DEL DOMINÓ</Text>
@@ -165,7 +171,7 @@ export default function App() {
   if (screen === "setup") return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" />
-      <ScrollView contentContainerStyle={styles.setup}>
+      <ScrollView contentContainerStyle={[styles.setup, wideScreen && styles.setupWide]}>
         <TouchableOpacity onPress={() => setScreen("home")}><Text style={styles.back}>‹  VOLVER</Text></TouchableOpacity>
         <Text style={styles.eyebrow}>PREPARA LA PARTIDA</Text>
         <Text style={styles.heading}>¿Cómo jugamos?</Text>
@@ -200,7 +206,7 @@ export default function App() {
         </View>
         <PrimaryButton title="EMPEZAR PARTIDA  →" onPress={() => startGame(false)} />
         <PrimaryButton title="Jugar solo contra 3 virtuales" secondary onPress={() => startGame(true)} />
-        <View style={styles.note}><Text style={styles.noteText}>Esta primera versión se juega en un mismo dispositivo. Las invitaciones online entre móviles se incorporarán en la siguiente fase.</Text></View>
+        <View style={styles.note}><Text style={styles.noteText}>Esta modalidad es para jugar en el mismo dispositivo. Si quieres invitar a amigos desde otros móviles u ordenadores, vuelve al inicio y elige «Jugar online con amigos».</Text></View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -214,7 +220,7 @@ export default function App() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" />
-      <View style={styles.gameHeader}>
+      <View style={[styles.gameHeader, wideScreen && styles.gameHeaderWide]}>
         <TouchableOpacity onPress={() => setScreen("setup")}><Text style={styles.back}>‹  SALIR</Text></TouchableOpacity>
         <View style={{alignItems:"center"}}>
           <Text style={[styles.gameBrand,compact&&styles.gameBrandCompact]}>♛ JUAN, EL REY DEL DOMINÓ</Text>
@@ -223,7 +229,7 @@ export default function App() {
         <View style={{width:56}} />
       </View>
 
-      <View style={styles.scoreStrip}>
+      <View style={[styles.scoreStrip, wideScreen && styles.scoreStripWide]}>
         <View style={styles.scoreTeam}>
           <Text style={styles.scoreTeamName}>PAREJA VERDE</Text>
           <Text style={styles.scoreNames}>{team0}</Text>
@@ -237,7 +243,7 @@ export default function App() {
         </View>
       </View>
 
-      <View style={[styles.table, compact && styles.tableCompact, shortScreen && styles.tableShort]}>
+      <View style={[styles.table, wideScreen && styles.tableWide, compact && styles.tableCompact, shortScreen && styles.tableShort]}>
         <View style={styles.seatTop}>
           <Text style={styles.seatName}>{playerName(2)}</Text>
           <Text style={styles.seatMeta}>{game.players[2].kind === "ai" ? "VIRTUAL" : "HUMANO"} · {teamLabel(2)}</Text>
@@ -267,7 +273,7 @@ export default function App() {
         </View>
       </View>
 
-      <View style={[styles.actionPanel, compact && styles.actionPanelCompact]}>
+      <View style={[styles.actionPanel, wideScreen && styles.actionPanelWide, compact && styles.actionPanelCompact]}>
         <View style={styles.turnMessage}><Text style={styles.turnMessageText}>{game.status === "playing" ? game.message : game.message}</Text></View>
         {game.status !== "playing" ? (
           <View style={{gap:10}}>
@@ -284,14 +290,22 @@ export default function App() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hand}>
               {hand.map(tile => {
                 const playable = currentMoves.some(m => m.tileId === tile.id);
-                return <TouchableOpacity key={tile.id} onPress={() => setSelected(tile.id)} disabled={!playable}
+                return <TouchableOpacity key={tile.id} onPress={() => { setSelected(tile.id); setSidePrompt(false); }} disabled={!playable}
                   style={[styles.handTile, selected === tile.id && styles.handTileSelected, !playable && styles.handTileDisabled]}>
                   <PipTile tile={tile} small={compact} />
                 </TouchableOpacity>;
               })}
             </ScrollView>
+            {sidePrompt && <View style={styles.sidePrompt}>
+              <Text style={styles.sidePromptText}>Esta ficha encaja en los dos extremos. ¿Dónde la colocamos?</Text>
+              <View style={styles.sidePromptActions}>
+                <PrimaryButton inline title="IZQUIERDA" onPress={() => { const move = selectedMoves.find(m => m.side === "left"); if (move) takeTurn(move); }} disabled={!selectedMoves.some(m => m.side === "left")} />
+                <PrimaryButton inline title="DERECHA" onPress={() => { const move = selectedMoves.find(m => m.side === "right"); if (move) takeTurn(move); }} disabled={!selectedMoves.some(m => m.side === "right")} />
+                <TouchableOpacity onPress={() => setSidePrompt(false)} style={styles.sidePromptCancel}><Text style={styles.passText}>CANCELAR</Text></TouchableOpacity>
+              </View>
+            </View>}
             <View style={styles.actionButtons}>
-              <PrimaryButton inline title={selected ? "COLOCAR FICHA" : "ELIGE UNA FICHA"} onPress={playSelected} disabled={!selected || selectedMoves.length === 0} />
+              <PrimaryButton inline title={selected ? "COLOCAR FICHA" : "ELIGE UNA FICHA"} onPress={playSelected} disabled={!selected || selectedMoves.length === 0 || sidePrompt} />
               <TouchableOpacity onPress={() => setGame(passTurn(game,game.turn))} disabled={!canPass} style={[styles.passButton,!canPass && {opacity:0.35}]}>
                 <Text style={styles.passText}>PASAR</Text>
               </TouchableOpacity>
@@ -309,6 +323,7 @@ export default function App() {
 const styles = StyleSheet.create({
   safe:{flex:1,backgroundColor:C.bg},
   home:{flexGrow:1,alignItems:"center",paddingHorizontal:24,paddingTop:30,paddingBottom:28},
+  homeWide:{width:"100%",maxWidth:620,alignSelf:"center"},
   brandMark:{width:62,height:62,borderRadius:31,backgroundColor:"#15392E",borderWidth:1,borderColor:C.gold,alignItems:"center",justifyContent:"center",marginBottom:18},
   crown:{fontSize:38,color:C.gold,marginTop:-5},
   eyebrow:{color:C.gold,fontSize:10,fontWeight:"800",letterSpacing:2.2,textAlign:"center"},
@@ -334,6 +349,7 @@ const styles = StyleSheet.create({
   bodyText:{color:C.muted,fontSize:13,lineHeight:20,marginTop:8},
   footer:{color:"#668678",fontSize:9,fontWeight:"800",letterSpacing:1.5,textAlign:"center",marginTop:22},
   setup:{padding:22,paddingBottom:32,flexGrow:1},
+  setupWide:{width:"100%",maxWidth:680,alignSelf:"center"},
   back:{color:C.green,fontSize:12,fontWeight:"800",letterSpacing:1,marginBottom:28},
   heading:{fontSize:29,fontWeight:"900",color:C.text,marginTop:8},
   muted:{color:C.muted,fontSize:14,marginTop:6,marginBottom:24},
@@ -352,16 +368,19 @@ const styles = StyleSheet.create({
   note:{padding:12,backgroundColor:"#0C2821",borderRadius:12,marginTop:14},
   noteText:{color:C.muted,fontSize:11,lineHeight:17},
   gameHeader:{height:58,flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:14},
+  gameHeaderWide:{width:"100%",maxWidth:1180,alignSelf:"center"},
   gameBrand:{color:C.text,fontSize:11,fontWeight:"900",letterSpacing:1},
   gameBrandCompact:{fontSize:8,letterSpacing:0.3},
   roundLabel:{color:C.muted,fontSize:8,letterSpacing:1,marginTop:3},
   scoreStrip:{flexDirection:"row",marginHorizontal:12,backgroundColor:C.panel,borderRadius:14,padding:10,alignItems:"center"},
+  scoreStripWide:{width:"100%",maxWidth:1180,alignSelf:"center"},
   scoreTeam:{flex:1,alignItems:"center"},
   scoreTeamName:{color:C.green,fontSize:9,fontWeight:"900",letterSpacing:1},
   scoreNames:{color:C.muted,fontSize:9,marginTop:3},
   scoreNumber:{fontSize:25,fontWeight:"900",marginTop:1},
   scoreDivider:{width:1,height:42,backgroundColor:C.line},
   table:{flex:1,minHeight:220,margin:10,backgroundColor:"#155039",borderRadius:22,borderWidth:2,borderColor:"#27694C",padding:8,justifyContent:"space-between"},
+  tableWide:{width:"100%",maxWidth:1180,alignSelf:"center"},
   tableCompact:{margin:7,padding:7,borderRadius:18},
   tableShort:{minHeight:190},
   seatTop:{alignItems:"center",gap:3},
@@ -379,6 +398,7 @@ const styles = StyleSheet.create({
   emptyBoard:{alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:"#3A805D",borderStyle:"dashed",borderRadius:18,width:"100%",height:105},
   emptyBoardText:{color:"#9CC3AC",fontSize:9,fontWeight:"900",letterSpacing:1.4,marginBottom:8},
   actionPanel:{paddingHorizontal:12,paddingBottom:5},
+  actionPanelWide:{width:"100%",maxWidth:1180,alignSelf:"center"},
   actionPanelCompact:{paddingHorizontal:9},
   turnMessage:{backgroundColor:C.panel,borderRadius:10,padding:9,marginBottom:8,alignItems:"center"},
   turnMessageText:{color:C.muted,fontSize:11},
@@ -390,6 +410,10 @@ const styles = StyleSheet.create({
   handTileSelected:{borderColor:C.gold,backgroundColor:"#294C3B",transform:[{translateY:-5}]},
   handTileDisabled:{opacity:.38},
   actionButtons:{flexDirection:"row",alignItems:"center",gap:10},
+  sidePrompt:{backgroundColor:C.panel,borderWidth:1,borderColor:C.gold,borderRadius:12,padding:10,marginBottom:8},
+  sidePromptText:{color:C.text,fontSize:12,textAlign:"center",marginBottom:8},
+  sidePromptActions:{flexDirection:"row",alignItems:"center",gap:8},
+  sidePromptCancel:{height:50,paddingHorizontal:12,borderRadius:14,borderWidth:1,borderColor:C.line,alignItems:"center",justifyContent:"center"},
   passButton:{height:50,paddingHorizontal:16,borderRadius:14,borderWidth:1,borderColor:C.line,alignItems:"center",justifyContent:"center"},
   passText:{color:C.muted,fontSize:11,fontWeight:"900"},
   aiThinking:{height:95,alignItems:"center",justifyContent:"center",flexDirection:"row",gap:10},
