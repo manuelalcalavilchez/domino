@@ -293,9 +293,14 @@ setInterval(async () => {
 }, 30 * 60 * 1000).unref();
 
 const webDist = resolve(dirname(fileURLToPath(import.meta.url)), "../dist");
-app.use(express.static(webDist, { index: false, maxAge: "1h" }));
+app.use(express.static(webDist, {
+  index: false,
+  maxAge: 0,
+  setHeaders: res => res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate"),
+}));
 app.use((req, res, next) => {
   if (req.method !== "GET" || req.path.startsWith("/api/") || req.path === "/health") return next();
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.sendFile(resolve(webDist, "index.html"), error => { if (error) next(error); });
 });
 

@@ -1,9 +1,11 @@
-FROM node:22-alpine AS web-build
+﻿FROM node:22-alpine AS web-build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run web:export
+# Force a unique browser asset URL on every image build, even if Metro reuses its bundle filename.
+RUN node -e 'const fs=require("fs");const p="/app/dist/index.html";const v=Date.now().toString(36);const h=fs.readFileSync(p,"utf8");fs.writeFileSync(p,h.replace(/index-[^"]+\.js/,m=>m+"?v="+v));'
 
 FROM node:22-alpine
 WORKDIR /app
