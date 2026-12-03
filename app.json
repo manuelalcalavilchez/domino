@@ -3,7 +3,7 @@
     "name": "Juan, El Rey del Dominó",
     "slug": "juan-el-rey-del-domino",
     "version": "0.1.0",
-    "orientation": "landscape",
+    "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "ios": {

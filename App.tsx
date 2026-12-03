@@ -28,19 +28,21 @@ function PipTile({ tile, small = false, vertical = false }: { tile: Tile; small?
   );
 }
 
-function PrimaryButton({ title, onPress, secondary = false, disabled = false }: {
-  title: string; onPress: () => void; secondary?: boolean; disabled?: boolean;
+function PrimaryButton({ title, onPress, secondary = false, disabled = false, inline = false }: {
+  title: string; onPress: () => void; secondary?: boolean; disabled?: boolean; inline?: boolean;
 }) {
   return (
     <TouchableOpacity onPress={onPress} disabled={disabled}
-      style={[styles.primaryButton, secondary && styles.secondaryButton, disabled && { opacity: 0.4 }]}>
+      style={[styles.primaryButton, inline && styles.inlineButton, secondary && styles.secondaryButton, disabled && { opacity: 0.4 }]}>
       <Text style={[styles.primaryButtonText, secondary && { color: C.text }]}>{title}</Text>
     </TouchableOpacity>
   );
 }
 
 export default function App() {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const compact = width < 390;
+  const shortScreen = height < 740;
   const [screen, setScreen] = useState<Screen>("home");
   const [pairing, setPairing] = useState<Pairing>("human-ai");
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
@@ -215,7 +217,7 @@ export default function App() {
       <View style={styles.gameHeader}>
         <TouchableOpacity onPress={() => setScreen("setup")}><Text style={styles.back}>‹  SALIR</Text></TouchableOpacity>
         <View style={{alignItems:"center"}}>
-          <Text style={styles.gameBrand}>♛ JUAN, EL REY DEL DOMINÓ</Text>
+          <Text style={[styles.gameBrand,compact&&styles.gameBrandCompact]}>♛ JUAN, EL REY DEL DOMINÓ</Text>
           <Text style={styles.roundLabel}>RONDA {round} · A 100 PUNTOS</Text>
         </View>
         <View style={{width:56}} />
@@ -235,7 +237,7 @@ export default function App() {
         </View>
       </View>
 
-      <View style={styles.table}>
+      <View style={[styles.table, compact && styles.tableCompact, shortScreen && styles.tableShort]}>
         <View style={styles.seatTop}>
           <Text style={styles.seatName}>{playerName(2)}</Text>
           <Text style={styles.seatMeta}>{game.players[2].kind === "ai" ? "VIRTUAL" : "HUMANO"} · {teamLabel(2)}</Text>
@@ -265,7 +267,7 @@ export default function App() {
         </View>
       </View>
 
-      <View style={styles.actionPanel}>
+      <View style={[styles.actionPanel, compact && styles.actionPanelCompact]}>
         <View style={styles.turnMessage}><Text style={styles.turnMessageText}>{game.status === "playing" ? game.message : game.message}</Text></View>
         {game.status !== "playing" ? (
           <View style={{gap:10}}>
@@ -284,12 +286,12 @@ export default function App() {
                 const playable = currentMoves.some(m => m.tileId === tile.id);
                 return <TouchableOpacity key={tile.id} onPress={() => setSelected(tile.id)} disabled={!playable}
                   style={[styles.handTile, selected === tile.id && styles.handTileSelected, !playable && styles.handTileDisabled]}>
-                  <PipTile tile={tile} />
+                  <PipTile tile={tile} small={compact} />
                 </TouchableOpacity>;
               })}
             </ScrollView>
             <View style={styles.actionButtons}>
-              <PrimaryButton title={selected ? "COLOCAR FICHA" : "ELIGE UNA FICHA"} onPress={playSelected} disabled={!selected || selectedMoves.length === 0} />
+              <PrimaryButton inline title={selected ? "COLOCAR FICHA" : "ELIGE UNA FICHA"} onPress={playSelected} disabled={!selected || selectedMoves.length === 0} />
               <TouchableOpacity onPress={() => setGame(passTurn(game,game.turn))} disabled={!canPass} style={[styles.passButton,!canPass && {opacity:0.35}]}>
                 <Text style={styles.passText}>PASAR</Text>
               </TouchableOpacity>
@@ -325,6 +327,7 @@ const styles = StyleSheet.create({
   tileDividerVertical:{height:1},
   primaryButton:{backgroundColor:C.green,minHeight:52,borderRadius:15,alignItems:"center",justifyContent:"center",paddingHorizontal:18,width:"100%",marginTop:10},
   primaryButtonText:{fontSize:13,fontWeight:"900",letterSpacing:1,color:C.bg},
+  inlineButton:{width:undefined,flex:1,minWidth:0,paddingHorizontal:8},
   secondaryButton:{backgroundColor:C.panel2,borderWidth:1,borderColor:C.line},
   rulesCard:{backgroundColor:C.panel,padding:16,borderRadius:16,marginTop:12,width:"100%"},
   sectionTitle:{color:C.gold,fontSize:11,fontWeight:"900",letterSpacing:1},
@@ -350,6 +353,7 @@ const styles = StyleSheet.create({
   noteText:{color:C.muted,fontSize:11,lineHeight:17},
   gameHeader:{height:58,flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingHorizontal:14},
   gameBrand:{color:C.text,fontSize:11,fontWeight:"900",letterSpacing:1},
+  gameBrandCompact:{fontSize:8,letterSpacing:0.3},
   roundLabel:{color:C.muted,fontSize:8,letterSpacing:1,marginTop:3},
   scoreStrip:{flexDirection:"row",marginHorizontal:12,backgroundColor:C.panel,borderRadius:14,padding:10,alignItems:"center"},
   scoreTeam:{flex:1,alignItems:"center"},
@@ -357,7 +361,9 @@ const styles = StyleSheet.create({
   scoreNames:{color:C.muted,fontSize:9,marginTop:3},
   scoreNumber:{fontSize:25,fontWeight:"900",marginTop:1},
   scoreDivider:{width:1,height:42,backgroundColor:C.line},
-  table:{flex:1,margin:12,backgroundColor:"#155039",borderRadius:24,borderWidth:2,borderColor:"#27694C",padding:10,justifyContent:"space-between",minHeight:280},
+  table:{flex:1,minHeight:220,margin:10,backgroundColor:"#155039",borderRadius:22,borderWidth:2,borderColor:"#27694C",padding:8,justifyContent:"space-between"},
+  tableCompact:{margin:7,padding:7,borderRadius:18},
+  tableShort:{minHeight:190},
   seatTop:{alignItems:"center",gap:3},
   seatBottom:{alignItems:"center",gap:3},
   seatName:{color:C.text,fontSize:12,fontWeight:"900"},
@@ -372,7 +378,8 @@ const styles = StyleSheet.create({
   boardTile:{transform:[{rotate:"90deg"}],marginHorizontal:-3},
   emptyBoard:{alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:"#3A805D",borderStyle:"dashed",borderRadius:18,width:"100%",height:105},
   emptyBoardText:{color:"#9CC3AC",fontSize:9,fontWeight:"900",letterSpacing:1.4,marginBottom:8},
-  actionPanel:{paddingHorizontal:14,paddingBottom:6},
+  actionPanel:{paddingHorizontal:12,paddingBottom:5},
+  actionPanelCompact:{paddingHorizontal:9},
   turnMessage:{backgroundColor:C.panel,borderRadius:10,padding:9,marginBottom:8,alignItems:"center"},
   turnMessageText:{color:C.muted,fontSize:11},
   handHeader:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:6},
