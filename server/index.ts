@@ -302,7 +302,7 @@ app.use((req, res, next) => {
 httpServer.listen(PORT, "0.0.0.0", () => console.log(`Juan Domino web + API listening on ${PORT}`));
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
-    httpServer.close(async () => {
+    io.close(async () => {
       await closeStorage();
       process.exit(0);
     });
