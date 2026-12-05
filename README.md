@@ -9,6 +9,7 @@ Aplicación multiplataforma Expo + React Native para jugar al dominó español d
 - Motor de reglas de 28 fichas, reparto, salidas, jugadas legales, pases, cierre y puntuación a 100.
 - Backend Node.js + Express + Socket.IO para salas de juego.
 - Invitaciones mediante código y enlace.
+- Invitaciones por WhatsApp a números concretos: mensaje preparado con el código de mesa y enlace directo; el invitado entra como invitado con nombre temporal, sin crear cuenta.
 - Modo online para cuatro personas o dos personas con dos rivales virtuales.
 - Reparto de manos privadas y validación de jugadas en servidor.
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator, Alert, Linking, Platform, SafeAreaView, ScrollView, Share, StyleSheet, Text,
+  ActivityIndicator, Alert, Linking, Platform, SafeAreaView, ScrollView, StyleSheet, Text,
   TextInput, TouchableOpacity, View, useWindowDimensions,
 } from "react-native";
 import { io, Socket } from "socket.io-client";
@@ -59,6 +59,7 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
     return "";
   });
   const [joinCode,setJoinCode]=useState("");
+  const [invitePhone,setInvitePhone]=useState("");
   const [mode,setMode]=useState<"four-humans"|"two-humans-ai">("four-humans");
   const [pairing,setPairing]=useState<"human-ai"|"mixed">("human-ai");
   const [difficulty,setDifficulty]=useState<"easy"|"medium"|"hard">("medium");
@@ -135,16 +136,25 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
   };
   const shareInvite=async()=>{
     if(!room)return;
-    const message = "Vamos a jugar al domino. Codigo: "+room.code+" Enlace: "+inviteUrl;
-    if(Platform.OS === "web"){
-      const nav = globalThis.navigator as Navigator & { share?: (data:{title?:string;text?:string;url?:string})=>Promise<void> };
-      try {
-        if(nav.share) await nav.share({title:"Juan, El Rey del Domino",text:message,url:inviteUrl});
-        else if(typeof window !== "undefined") window.open(`https://wa.me/?text=${encodeURIComponent(message)}`,"_blank","noopener,noreferrer");
-      } catch { setError("No se pudo abrir la opcion para compartir. Enlace: "+inviteUrl); }
+    const message = "¡Hola! Te invito a jugar al dominó conmigo.\n\n🎲 Mesa: "+room.code+"\n\nEntra directamente desde este enlace: "+inviteUrl+"\n\nNo necesitas registrarte; puedes entrar como invitado.";
+    let phone = invitePhone.replace(/\D/g,"");
+    if(phone.startsWith("00"))phone=phone.slice(2);
+    if(phone.length===9)phone="34"+phone;
+    if(phone && (phone.length<8 || phone.length>15)){
+      setError("Comprueba el teléfono: incluye el prefijo del país, por ejemplo +34 600 000 000.");
       return;
     }
-    try{await Share.share({message});}catch{}
+    const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    try{
+      if(Platform.OS==="web"){
+        if(typeof window!=="undefined")window.open(whatsappUrl,"_blank","noopener,noreferrer");
+      }else{
+        await Linking.openURL(whatsappUrl);
+      }
+      setError("");
+    }catch{
+      setError("No se pudo abrir WhatsApp. Comprueba que está instalado y vuelve a intentarlo.");
+    }
   };
   const start=()=>socket?.emit("game:start",{code:room?.code,playerId});
   const play=(move:Move)=>{socket?.emit("game:move",{code:room?.code,playerId,tileId:move.tileId,side:move.side});setSelected(null);};
@@ -197,8 +207,11 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
     <TouchableOpacity onPress={leave}><Text style={s.back}>‹  SALIR DE LA MESA</Text></TouchableOpacity>
     <Text style={s.kicker}>INVITACIÓN LISTA</Text><Text style={s.heading}>Mesa {room.code}</Text>
     <Text style={s.description}>Comparte el código con tus contactos. Cuando estén sentados, quien creó la mesa podrá iniciar.</Text>
-    <View style={s.codeCard}><Text style={s.codeLabel}>CÓDIGO DE INVITACIÓN</Text><Text style={s.code}>{room.code}</Text><Text style={s.codeHint}>{room.mode==="four-humans"?"4 jugadores reales":"2 personas + 2 virtuales"}</Text></View>
-    <Button label="COMPARTIR POR WHATSAPP / MENSAJE" onPress={shareInvite}/>
+    <View style={s.codeCard}><Text style={s.codeLabel}>NÚMERO DE MESA / INVITACIÓN</Text><Text style={s.code}>{room.code}</Text><Text style={s.codeHint}>{room.mode==="four-humans"?"4 jugadores reales":"2 personas + 2 virtuales"}</Text></View>
+    <Text style={s.label}>WHATSAPP DEL INVITADO</Text>
+    <TextInput value={invitePhone} onChangeText={setInvitePhone} placeholder="+34 600 000 000" placeholderTextColor="#789487" style={s.input} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber"/>
+    <Text style={s.hint}>Prepararemos el mensaje con el número de mesa y el enlace directo. WhatsApp se abrirá listo para que pulses Enviar.</Text>
+    <Button label="ABRIR WHATSAPP Y PREPARAR INVITACIÓN" onPress={shareInvite}/>
     <Text style={s.label}>JUGADORES CONECTADOS ({room.players.length}/{room.mode==="four-humans"?4:2})</Text>
     {room.players.map(p=><View key={p.id} style={s.playerRow}><Text style={s.playerSeat}>ASIENTO {p.seat+1}</Text><Text style={s.playerName}>{p.name}{p.id===playerId?" (tú)":""}</Text></View>)}
     {room.mode==="two-humans-ai"&&<Text style={s.hint}>Los dos asientos restantes los ocupará la inteligencia artificial.</Text>}

@@ -11,7 +11,9 @@
    - `PORT=3000`
    - `APP_PUBLIC_URL=https://domino.tecnologiaalcala.com`
    - `CORS_ORIGIN=*` (restringir al dominio final de la app/web cuando esté publicado).
-7. Activar HTTPS y comprobar `/health`.
+7. Activar HTTPS y comprobar `/health`: debe devolver JSON con `ok: true` (no `index.html`). Si `/health`, `/api/*` o `/socket.io/` devuelven HTML de la SPA, el dominio está conectado a un servicio frontend equivocado y no al contenedor combinado definido en este repositorio.
+
+El flujo de invitación permite indicar el teléfono del invitado y abre `https://wa.me/<numero>?text=...` con el código de mesa y el enlace directo. WhatsApp requiere que el anfitrión confirme el envío. El invitado solo necesita escribir un nombre temporal; no requiere registro.
 
 El backend MVP mantiene las salas en memoria. Antes de una explotación pública sostenida se debe añadir persistencia (PostgreSQL/Redis), autenticación, rate limiting, reconexión robusta y moderación.
 
