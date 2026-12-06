@@ -56,7 +56,15 @@ export default function App() {
 
   useEffect(() => {
     Linking.getInitialURL().then(url => {
-      if (url && /\/partida\/[A-Z0-9]{6}/i.test(url)) setScreen("online");
+      if (!url) return;
+      try {
+        const parsed = new URL(url);
+        const pathInvite = /\/partida\/[A-Z0-9]{6}/i.test(parsed.pathname);
+        const legacyInvite = /^[A-Z0-9]{6}$/i.test(parsed.searchParams.get("mesa") ?? "");
+        if (pathInvite || legacyInvite) setScreen("online");
+      } catch {
+        if (/\/partida\/[A-Z0-9]{6}|[?&]mesa=[A-Z0-9]{6}/i.test(url)) setScreen("online");
+      }
     }).catch(() => undefined);
   }, []);
 
