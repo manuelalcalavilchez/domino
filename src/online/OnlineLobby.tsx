@@ -92,8 +92,15 @@ export default function OnlineLobby({onBack}:{onBack:()=>void}) {
   useEffect(()=>()=>{socket?.disconnect();},[socket]);
   useEffect(()=>{
     const acceptInvite=(url:string)=>{
-      const match=url.match(/partida\/([A-Z0-9]{6})/i);
-      if(match){setJoinCode(match[1].toUpperCase());setError("Invitación detectada. Pulsa «Unirme a la partida».");}
+      let code = url.match(/partida\/([A-Z0-9]{6})/i)?.[1];
+      if (!code) {
+        try { code = new URL(url, API).searchParams.get("mesa") ?? undefined; }
+        catch { code = url.match(/[?&]mesa=([A-Z0-9]{6})/i)?.[1]; }
+      }
+      if(code && /^[A-Z0-9]{6}$/i.test(code)){
+        setJoinCode(code.toUpperCase());
+        setError("Invitación detectada. Comprueba tu nombre y pulsa «Unirme a la partida».");
+      }
     };
     Linking.getInitialURL().then(url=>{if(url)acceptInvite(url);});
     const subscription=Linking.addEventListener("url",({url})=>acceptInvite(url));
